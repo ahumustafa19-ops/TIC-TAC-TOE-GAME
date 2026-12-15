@@ -1,0 +1,455 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #071e2c;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+.game {
+    width: 100%;
+    max-width: 480px;
+    padding: 25px;
+    background: #103e50;
+    border-radius: 20px;
+    text-align: center;
+}
+
+.logo {
+    font-size: 35px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.x {
+    color: #20e4d1;
+}
+
+.o {
+    color: #ffc928;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.turn {
+    background: #176078;
+    padding: 12px 25px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.reset {
+    border: none;
+    background: white;
+    color: #176078;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 20px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.cell {
+    aspect-ratio: 1 / 1;
+    border: none;
+    border-radius: 13px;
+    background: #176078;
+    color: white;
+    font-size: 55px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px #082c3b;
+    transition: 0.2s;
+}
+
+.cell:hover {
+    background: #247d94;
+    transform: translateY(-3px);
+}
+
+.scores {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.score {
+    padding: 12px 5px;
+    border-radius: 12px;
+    color: #082c3b;
+}
+
+.score p {
+    margin: 5px;
+    font-size: 13px;
+}
+
+.score h3 {
+    margin: 5px;
+    font-size: 22px;
+}
+
+.player {
+    background: #20e4d1;
+}
+
+.draw {
+    background: white;
+}
+
+.cpu {
+    background: #ffc928;
+}
+
+
+.winner {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+.winner-box {
+    background: #087f98;
+    width: 100%;
+    padding: 30px 10px;
+    text-align: center;
+}
+
+.winner-box p {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.winner-box h1 {
+    font-size: 25px;
+    color: white;
+}
+
+.winner-box button {
+    padding: 12px 20px;
+    margin: 10px 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.quit {
+    background: white;
+    color: #082c3b;
+}
+
+.next {
+    background: #ffc928;
+    color: #082c3b;
+}
+
+@media(max-width: 400px) {
+    .game {
+        padding: 15px;
+    }
+
+    .cell {
+        font-size: 42px;
+    }
+
+    .winner-box h1 {
+        font-size: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="logo">
+        <span class="x">X</span>
+        <span class="o">O</span>
+    </div>
+
+    <div class="top">
+        <div class="turn" id="turn">X TURN</div>
+        <button class="reset" onclick="resetGame()">↻</button>
+    </div>
+    <div class="board">
+        <button class="cell" onclick="makeMove(0)"></button>
+        <button class="cell" onclick="makeMove(1)"></button>
+        <button class="cell" onclick="makeMove(2)"></button>
+        <button class="cell" onclick="makeMove(3)"></button>
+        <button class="cell" onclick="makeMove(4)"></button>
+        <button class="cell" onclick="makeMove(5)"></button>
+        <button class="cell" onclick="makeMove(6)"></button>
+        <button class="cell" onclick="makeMove(7)"></button>
+        <button class="cell" onclick="makeMove(8)"></button>
+    </div>
+
+    <div class="scores">
+
+        <div class="score player">
+            <p>X (YOU)</p>
+            <h3 id="xScore">0</h3>
+        </div>
+
+        <div class="score draw">
+            <p>TIES</p>
+            <h3 id="drawScore">0</h3>
+        </div>
+
+        <div class="score cpu">
+            <p>O (CPU)</p>
+            <h3 id="oScore">0</h3>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="winner" id="winner">
+
+    <div class="winner-box">
+
+        <p>YOU WON!</p>
+
+        <h1 id="winnerText">X TAKES THE ROUND</h1>
+
+        <button class="quit" onclick="closeGame()">
+            QUIT
+        </button>
+
+        <button class="next" onclick="resetGame()">
+            NEXT ROUND
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+let board = ["", "", "", "", "", "", "", "", ""];
+
+let currentPlayer = "X";
+let gameOver = false;
+
+let xScore = 0;
+let oScore = 0;
+let drawScore = 0;
+
+let cells = document.querySelectorAll(".cell");
+
+let combinations = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6]
+];
+
+function makeMove(index) {
+
+    if (board[index] !== "" || gameOver) {
+        return;
+    }
+
+    board[index] = "X";
+
+    showBoard();
+
+    if (checkWinner()) {
+        finishGame("X");
+        return;
+    }
+
+    if (!board.includes("")) {
+        finishGame("draw");
+        return;
+    }
+
+    currentPlayer = "O";
+
+    document.getElementById("turn").innerText = "O TURN";
+
+    setTimeout(computerMove, 500);
+}
+
+function computerMove() {
+
+    if (gameOver) {
+        return;
+    }
+
+    let emptyCells = [];
+
+    for (let i = 0; i < 9; i++) {
+
+        if (board[i] === "") {
+            emptyCells.push(i);
+        }
+
+    }
+
+    if (emptyCells.length === 0) {
+        return;
+    }
+
+    let move = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+
+    board[move] = "O";
+
+    showBoard();
+
+    if (checkWinner()) {
+        finishGame("O");
+        return;
+    }
+
+    if (!board.includes("")) {
+        finishGame("draw");
+        return;
+    }
+
+    currentPlayer = "X";
+
+    document.getElementById("turn").innerText = "X TURN";
+}
+function showBoard() {
+    for (let i = 0; i < 9; i++) {
+
+        cells[i].innerText = board[i];
+
+        if (board[i] === "X") {
+            cells[i].style.color = "#20e4d1";
+        }
+
+        if (board[i] === "O") {
+            cells[i].style.color = "#ffc928";
+        }
+
+    }
+
+}
+function checkWinner() {
+
+    for (let combination of combinations) {
+
+        let a = combination[0];
+        let b = combination[1];
+        let c = combination[2];
+
+        if (
+            board[a] !== "" &&
+            board[a] === board[b] &&
+            board[b] === board[c]
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+function finishGame(winner) {
+    gameOver = true;
+    if (winner === "X") {
+
+        xScore++;
+
+        document.getElementById("winnerText").innerText =
+        "X TAKES THE ROUND";
+
+    }
+    else if (winner === "O") {
+
+        oScore++;
+
+        document.getElementById("winnerText").innerText =
+        "O TAKES THE ROUND";
+    }
+    else {
+        drawScore++;
+        document.getElementById("winnerText").innerText =
+        "IT'S A TIE!";
+    }
+    document.getElementById("xScore").innerText = xScore;
+    document.getElementById("oScore").innerText = oScore;
+    document.getElementById("drawScore").innerText = drawScore;
+
+    if (winner === "X") {
+        document.querySelector(".winner-box p").innerText = "YOU WON!";
+    }
+
+    else if (winner === "O") {
+        document.querySelector(".winner-box p").innerText = "YOU LOST!";
+    }
+
+    else {
+        document.querySelector(".winner-box p").innerText = "GAME OVER!";
+    }
+
+    document.getElementById("winner").style.display = "flex";
+
+    document.getElementById("turn").innerText = "GAME OVER";
+}
+
+function resetGame() {
+    board = ["", "", "", "", "", "", "", "", ""];
+
+    currentPlayer = "X";
+    gameOver = false;
+
+    for (let i = 0; i < 9; i++) {
+
+        cells[i].innerText = "";
+
+    }
+
+    document.getElementById("turn").innerText = "X TURN";
+
+    document.getElementById("winner").style.display = "none";
+}
+
+function closeGame() {
+    document.getElementById("winner").style.display = "none";
+    resetGame();
+}
+</script>
+</body>
+</html>
